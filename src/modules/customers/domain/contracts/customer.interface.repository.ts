@@ -1,6 +1,7 @@
 import {
   CustomerResponse,
   GeneralCustomerResponse,
+  ProfessionResponse,
 } from '../schemas/dto/response/customer.response';
 import { CustomerModel } from '../schemas/models/customer.model';
 
@@ -19,4 +20,9 @@ export interface InterfaceCustomerRepository {
     limit: number,
     offset: number,
   ): Promise<GeneralCustomerResponse[]>;
+  getProfessions(
+    search: string | null,
+    limit: number,
+    offset: number,
+  ): Promise<ProfessionResponse[]>;
 }

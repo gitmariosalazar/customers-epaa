@@ -23,3 +23,9 @@ export interface GeneralCustomerResponse {
   phoneNumbers: string[];
   customerAddress: string;
 }
+
+export interface ProfessionResponse {
+  professionId: number;
+  professionName: string;
+  professionDescription: string;
+}

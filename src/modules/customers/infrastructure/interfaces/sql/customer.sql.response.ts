@@ -23,3 +23,9 @@ export interface GeneralCustomerSqlResponse {
   customers_phones: string[];
   customer_address: string;
 }
+
+export interface ProfessionSqlResponse {
+  profession_id: number;
+  profession_name: string;
+  profession_description: string;
+}

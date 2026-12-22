@@ -4,6 +4,7 @@ import { InterfaceCustomerRepository } from '../../domain/contracts/customer.int
 import {
   CustomerResponse,
   GeneralCustomerResponse,
+  ProfessionResponse,
 } from '../../domain/schemas/dto/response/customer.response';
 import { RpcException } from '@nestjs/microservices';
 import { statusCode } from '../../../../settings/environments/status-code';
@@ -236,5 +237,19 @@ export class CustomerService implements InterfaceCustomerUseCases {
     } catch (error) {
       throw error;
     }
+  }
+
+  async getProfessions(
+    search: string | null,
+    limit: number,
+    offset: number,
+  ): Promise<ProfessionResponse[]> {
+    const professions = await this.customerRepository.getProfessions(
+      search,
+      limit,
+      offset,
+    );
+
+    return professions ?? [];
   }
 }

@@ -59,4 +59,21 @@ export class CustomerController {
 
     return await this.customerService.getGeneralCustomers(limit, offset);
   }
+
+  @Get('get-professions')
+  @MessagePattern('customers.get-professions')
+  async getProfessions(
+    @Payload()
+    data: {
+      search?: string | null;
+      limit?: number;
+      offset?: number;
+    },
+  ) {
+    const search = data?.search ?? null;
+    const limit = data?.limit ?? 100;
+    const offset = data?.offset ?? 0;
+
+    return await this.customerService.getProfessions(search, limit, offset);
+  }
 }

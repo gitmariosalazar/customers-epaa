@@ -7,11 +7,13 @@ import {
 import {
   CustomerResponse,
   GeneralCustomerResponse,
+  ProfessionResponse,
 } from '../../../../domain/schemas/dto/response/customer.response';
 import { CustomerModel } from '../../../../domain/schemas/models/customer.model';
 import {
   CustomerSqlResponse,
   GeneralCustomerSqlResponse,
+  ProfessionSqlResponse,
 } from '../../../interfaces/sql/customer.sql.response';
 import { RpcException } from '@nestjs/microservices';
 import { statusCode } from '../../../../../../settings/environments/status-code';
@@ -305,6 +307,36 @@ export class MySQLCustomerPersistence implements InterfaceCustomerRepository {
     );
     return result.map(
       CustomerAdapter.fromCustomerSQLResponseToGeneralCustomerResponse,
+    );
+  }
+
+  async getProfessions(
+    search: string | null,
+    limit: number,
+    offset: number,
+  ): Promise<ProfessionResponse[]> {
+    const normalizedSearch = search?.trim()
+      ? `%${search.trim().replace(/[%_\\]/g, '\\$&')}%`
+      : null;
+
+    const query = `
+      SELECT
+          p.profesion_id AS profession_id,
+          p.nombre AS profession_name,
+          p.descripcion AS profession_description
+      FROM profesion p
+      WHERE ($1::text IS NULL OR p.nombre ILIKE $1 ESCAPE '\\')
+      ORDER BY p.nombre ASC
+      LIMIT $2 OFFSET $3;
+    `;
+
+    const result = await this.databaseService.query<ProfessionSqlResponse>(
+      query,
+      [normalizedSearch, limit, offset],
+    );
+
+    return result.map(
+      CustomerAdapter.fromProfessionSQLResponseToProfessionResponse,
     );
   }
 }

@@ -1,14 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InterfaceCustomerRepository } from '../../../../domain/contracts/customer.interface.repository';
-import { DatabaseAbstract, IDatabaseClient } from '../../../../../../shared/connections/database/abstract/abstract.database';
+import {
+  DatabaseAbstract,
+  IDatabaseClient,
+} from '../../../../../../shared/connections/database/abstract/abstract.database';
 import {
   CustomerResponse,
   GeneralCustomerResponse,
+  ProfessionResponse,
 } from '../../../../domain/schemas/dto/response/customer.response';
 import { CustomerModel } from '../../../../domain/schemas/models/customer.model';
 import {
   CustomerSqlResponse,
   GeneralCustomerSqlResponse,
+  ProfessionSqlResponse,
 } from '../../../interfaces/sql/customer.sql.response';
 import { RpcException } from '@nestjs/microservices';
 import { statusCode } from '../../../../../../settings/environments/status-code';
@@ -108,9 +113,10 @@ export class PostgresqlCustomerPersistence implements InterfaceCustomerRepositor
     customerId: string,
     customer: CustomerModel,
   ): Promise<CustomerResponse> {
-    return await this.databaseService.transaction(async (client: IDatabaseClient) => {
-      // 1️⃣ Actualizar datos de Ciudadano
-      const updateCiudadanoQuery = `
+    return await this.databaseService.transaction(
+      async (client: IDatabaseClient) => {
+        // 1️⃣ Actualizar datos de Ciudadano
+        const updateCiudadanoQuery = `
       UPDATE ciudadano
       SET nombres = $1,
           apellidos = $2,
@@ -124,77 +130,78 @@ export class PostgresqlCustomerPersistence implements InterfaceCustomerRepositor
           pais_origen = $10
       WHERE ciudadano_id = $11;
     `;
-      await client.query(updateCiudadanoQuery, [
-        customer['firstName'],
-        customer['lastName'],
-        customer['dateOfBirth'],
-        customer['deceased'] ?? false,
-        customer['sexId'],
-        customer['civilStatus'],
-        customer['professionId'],
-        customer['parishId'],
-        customer['address'],
-        customer['originCountry'],
-        customerId,
-      ]);
+        await client.query(updateCiudadanoQuery, [
+          customer['firstName'],
+          customer['lastName'],
+          customer['dateOfBirth'],
+          customer['deceased'] ?? false,
+          customer['sexId'],
+          customer['civilStatus'],
+          customer['professionId'],
+          customer['parishId'],
+          customer['address'],
+          customer['originCountry'],
+          customerId,
+        ]);
 
-      // 2️⃣ Actualizar dirección de ClientePersonaNatural
-      const updateClientePersonaNaturalQuery = `
+        // 2️⃣ Actualizar dirección de ClientePersonaNatural
+        const updateClientePersonaNaturalQuery = `
       UPDATE cliente_persona_natural
       SET direccion_acometida = $1
       WHERE ciudadano_id = $2;
     `;
-      await client.query(updateClientePersonaNaturalQuery, [
-        customer['address'],
-        customerId,
-      ]);
+        await client.query(updateClientePersonaNaturalQuery, [
+          customer['address'],
+          customerId,
+        ]);
 
-      // 3️⃣ Actualizar correos
-      const deleteCorreosQuery = `DELETE FROM correo_electronico WHERE cliente_id = $1;`;
-      await client.query(deleteCorreosQuery, [customerId]);
+        // 3️⃣ Actualizar correos
+        const deleteCorreosQuery = `DELETE FROM correo_electronico WHERE cliente_id = $1;`;
+        await client.query(deleteCorreosQuery, [customerId]);
 
-      const insertCorreoQuery = `
+        const insertCorreoQuery = `
       INSERT INTO correo_electronico (email, cliente_id)
       VALUES ($1, $2);
     `;
-      for (const email of customer['emails']) {
-        await client.query(insertCorreoQuery, [email, customerId]);
-      }
+        for (const email of customer['emails']) {
+          await client.query(insertCorreoQuery, [email, customerId]);
+        }
 
-      // 4️⃣ Actualizar teléfonos
-      const deleteTelefonosQuery = `DELETE FROM telefono WHERE cliente_id = $1;`;
-      await client.query(deleteTelefonosQuery, [customerId]);
+        // 4️⃣ Actualizar teléfonos
+        const deleteTelefonosQuery = `DELETE FROM telefono WHERE cliente_id = $1;`;
+        await client.query(deleteTelefonosQuery, [customerId]);
 
-      const insertTelefonoQuery = `
+        const insertTelefonoQuery = `
       INSERT INTO telefono (cliente_id, numero, tipo_telefono_id, es_valido)
       VALUES ($1, $2, $3, $4);
     `;
-      for (const numero of customer['phoneNumbers']) {
-        await client.query(insertTelefonoQuery, [
-          customerId,
-          numero,
-          1,
-          true,
-        ]);
-      }
+        for (const numero of customer['phoneNumbers']) {
+          await client.query(insertTelefonoQuery, [
+            customerId,
+            numero,
+            1,
+            true,
+          ]);
+        }
 
-      return {
-        customerId: customer['customerId'],
-        firstName: customer['firstName'],
-        lastName: customer['lastName'],
-        emails: customer['emails'],
-        phoneNumbers: customer['phoneNumbers'],
-        dateOfBirth: customer['dateOfBirth'],
-        sexId: customer['sexId'],
-        civilStatus: customer['civilStatus'],
-        professionId: customer['professionId'],
-        parishId: customer['parishId'],
-        address: customer['address'],
-        originCountry: customer['originCountry'],
-        identificationType: customer['identificationType'],
-        deceased: customer['deceased'],
-      };
-    });
+        return {
+          customerId: customer['customerId'],
+          firstName: customer['firstName'],
+          lastName: customer['lastName'],
+          emails: customer['emails'],
+          phoneNumbers: customer['phoneNumbers'],
+          dateOfBirth: customer['dateOfBirth'],
+          sexId: customer['sexId'],
+          civilStatus: customer['civilStatus'],
+          professionId: customer['professionId'],
+          parishId: customer['parishId'],
+          address: customer['address'],
+          originCountry: customer['originCountry'],
+          identificationType: customer['identificationType'],
+          deceased: customer['deceased'],
+        };
+      },
+    );
   }
 
   async getCustomerById(customerId: string): Promise<CustomerResponse | null> {
@@ -221,7 +228,10 @@ export class PostgresqlCustomerPersistence implements InterfaceCustomerRepositor
       JOIN ciudadano ci ON c.cliente_id = ci.ciudadano_id
       WHERE c.cliente_id = $1 LIMIT 1;
     `;
-    const result = await this.databaseService.query<CustomerSqlResponse>(query, [customerId]);
+    const result = await this.databaseService.query<CustomerSqlResponse>(
+      query,
+      [customerId],
+    );
 
     if (result.length === 0) {
       throw new RpcException({
@@ -233,7 +243,10 @@ export class PostgresqlCustomerPersistence implements InterfaceCustomerRepositor
     return CustomerAdapter.fromCustomerSQLResponseToCustomerResponse(result[0]);
   }
 
-  async getAllCustomers(limit: number, offset: number): Promise<CustomerResponse[]> {
+  async getAllCustomers(
+    limit: number,
+    offset: number,
+  ): Promise<CustomerResponse[]> {
     const query = `
       SELECT c.cliente_id AS "customerId",
              ci.nombres AS "firstName",
@@ -256,13 +269,20 @@ export class PostgresqlCustomerPersistence implements InterfaceCustomerRepositor
       FROM cliente c
       JOIN ciudadano ci ON c.cliente_id = ci.ciudadano_id LIMIT $1 OFFSET $2;
     `;
-    const result = await this.databaseService.query<CustomerSqlResponse>(query, [limit, offset]);
-    return result.map(CustomerAdapter.fromCustomerSQLResponseToCustomerResponse);
+    const result = await this.databaseService.query<CustomerSqlResponse>(
+      query,
+      [limit, offset],
+    );
+    return result.map(
+      CustomerAdapter.fromCustomerSQLResponseToCustomerResponse,
+    );
   }
 
   async deleteCustomer(customerId: string): Promise<boolean> {
     const deleteQuery = `DELETE FROM cliente WHERE cliente_id = $1;`;
-    const result = await this.databaseService.execute(deleteQuery, [customerId]);
+    const result = await this.databaseService.execute(deleteQuery, [
+      customerId,
+    ]);
     return result.affectedRows > 0;
   }
 
@@ -272,7 +292,10 @@ export class PostgresqlCustomerPersistence implements InterfaceCustomerRepositor
     return result.length > 0;
   }
 
-  async getGeneralCustomers(limit: number, offset: number): Promise<GeneralCustomerResponse[]> {
+  async getGeneralCustomers(
+    limit: number,
+    offset: number,
+  ): Promise<GeneralCustomerResponse[]> {
     const query = `
       SELECT
           c.cliente_id AS "customer_id",
@@ -288,7 +311,55 @@ export class PostgresqlCustomerPersistence implements InterfaceCustomerRepositor
       ORDER BY customer_name
       LIMIT $1 OFFSET $2;
     `;
-    const result = await this.databaseService.query<GeneralCustomerSqlResponse>(query, [limit, offset]);
-    return result.map(CustomerAdapter.fromCustomerSQLResponseToGeneralCustomerResponse);
+    const result = await this.databaseService.query<GeneralCustomerSqlResponse>(
+      query,
+      [limit, offset],
+    );
+    return result.map(
+      CustomerAdapter.fromCustomerSQLResponseToGeneralCustomerResponse,
+    );
+  }
+
+  async getProfessions(
+    search: string | null,
+    limit: number,
+    offset: number,
+  ): Promise<ProfessionResponse[]> {
+    const rawSearch = search?.trim();
+    const normalizedSearch = rawSearch
+      ? `%${rawSearch
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[%_\\]/g, '\\$&')}%`
+      : null;
+
+    const safeLimit =
+      Number.isFinite(limit) && limit > 0 ? Math.min(limit, 500) : 100;
+    const safeOffset = Number.isFinite(offset) && offset >= 0 ? offset : 0;
+
+    const query = `
+      SELECT
+          p.profesion_id AS profession_id,
+          p.nombre AS profession_name,
+          p.descripcion AS profession_description
+      FROM profesion p
+      WHERE (
+        $1::text IS NULL
+        OR translate(lower(p.nombre), 'áéíóúüñàèìòùäëïöü', 'aeiouunaeiouaeiou') LIKE $1 ESCAPE '\\'
+        OR translate(lower(COALESCE(p.descripcion, '')), 'áéíóúüñàèìòùäëïöü', 'aeiouunaeiouaeiou') LIKE $1 ESCAPE '\\'
+      )
+      ORDER BY CASE WHEN p.profesion_id = 0 THEN 0 ELSE 1 END, p.nombre ASC
+      LIMIT $2 OFFSET $3;
+    `;
+
+    const result = await this.databaseService.query<ProfessionSqlResponse>(
+      query,
+      [normalizedSearch, safeLimit, safeOffset],
+    );
+
+    return result.map(
+      CustomerAdapter.fromProfessionSQLResponseToProfessionResponse,
+    );
   }
 }

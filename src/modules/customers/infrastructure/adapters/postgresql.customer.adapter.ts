@@ -1,10 +1,12 @@
 import {
   CustomerResponse,
   GeneralCustomerResponse,
+  ProfessionResponse,
 } from '../../domain/schemas/dto/response/customer.response';
 import {
   CustomerSqlResponse,
   GeneralCustomerSqlResponse,
+  ProfessionSqlResponse,
 } from '../interfaces/sql/customer.sql.response';
 
 export class CustomerAdapter {
@@ -39,6 +41,16 @@ export class CustomerAdapter {
       emails: customer.customers_emails,
       phoneNumbers: customer.customers_phones,
       customerAddress: customer.customer_address,
+    };
+  }
+
+  static fromProfessionSQLResponseToProfessionResponse(
+    profession: ProfessionSqlResponse,
+  ): ProfessionResponse {
+    return {
+      professionId: profession.profession_id,
+      professionName: profession.profession_name,
+      professionDescription: profession.profession_description,
     };
   }
 }
