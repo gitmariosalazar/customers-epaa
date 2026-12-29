@@ -5,6 +5,7 @@ import { HomeModule } from './app/module/home.module';
 import { AppCustomersModulesUsingPostgreSQL } from './factory/postgresql/modules-using-postgresql.module';
 import { AppCustomersModulesUsingMySQL } from './factory/mysql/modules-using-mysql.module';
 import { DatabasePersistenceModule } from './shared/connections/database/database-persistence.module';
+import { LegacySyncSharedModule } from './shared/legacy-sync/legacy-sync-shared.module';
 import { environments } from './settings/environments/environments';
 
 const customerModules = environments.DATABASE_TYPE === 'mysql'
@@ -15,7 +16,8 @@ const customerModules = environments.DATABASE_TYPE === 'mysql'
   imports: [
     HomeModule, 
     customerModules, 
-    DatabasePersistenceModule
+    DatabasePersistenceModule,
+    LegacySyncSharedModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,6 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InterfaceCustomerUseCases } from '../usecases/customer.use-cases.interface';
 import { InterfaceCustomerRepository } from '../../domain/contracts/customer.interface.repository';
+import {
+  ILegacyCitizenSyncPort,
+  LEGACY_CITIZEN_SYNC_PORT,
+} from '../../../../shared/legacy-sync/domain/ports/legacy-citizen-sync.port';
 import {
   CustomerResponse,
   GeneralCustomerResponse,
@@ -19,6 +23,9 @@ export class CustomerService implements InterfaceCustomerUseCases {
   constructor(
     @Inject('CustomerRepository')
     private readonly customerRepository: InterfaceCustomerRepository,
+    @Optional()
+    @Inject(LEGACY_CITIZEN_SYNC_PORT)
+    private readonly legacySyncPort?: ILegacyCitizenSyncPort,
   ) {}
 
   async verifyCustomerExists(customerId: string): Promise<boolean> {
@@ -140,6 +147,8 @@ export class CustomerService implements InterfaceCustomerUseCases {
         });
       }
 
+      this.legacySyncPort?.syncCustomer(createdCustomer);
+
       return createdCustomer;
     } catch (error) {
       throw error;
@@ -209,6 +218,8 @@ export class CustomerService implements InterfaceCustomerUseCases {
           message: 'Failed to update customer',
         });
       }
+
+      this.legacySyncPort?.syncCustomer(updatedCustomer);
 
       return updatedCustomer;
     } catch (error) {
