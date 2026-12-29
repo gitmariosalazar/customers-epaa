@@ -1,11 +1,13 @@
 export const LEGACY_CITIZEN_SYNC_PORT = Symbol('LEGACY_CITIZEN_SYNC_PORT');
 
+export type CitizenContactItem = string | Readonly<Record<string, unknown>>;
+
 export interface CustomerSyncSource {
   readonly customerId: string | number;
   readonly firstName: string;
   readonly lastName: string;
-  readonly emails?: readonly string[];
-  readonly phoneNumbers?: readonly string[];
+  readonly emails?: readonly CitizenContactItem[];
+  readonly phoneNumbers?: readonly CitizenContactItem[];
   readonly dateOfBirth?: Date | string | null;
   readonly sexId?: number | null;
   readonly civilStatus?: number | null;
@@ -24,8 +26,8 @@ export interface CompanySyncSource {
   readonly companyAddress?: string | null;
   readonly companyParishId?: string | null;
   readonly companyCountry?: string | null;
-  readonly companyEmails?: readonly string[];
-  readonly companyPhones?: readonly string[];
+  readonly companyEmails?: readonly CitizenContactItem[];
+  readonly companyPhones?: readonly CitizenContactItem[];
   readonly identificationType?: string | null;
 }
 
